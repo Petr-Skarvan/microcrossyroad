@@ -4,7 +4,7 @@
 //  Controls: A = left, B = right, A+B or LOGO touch = forward
 //  ---------------------------------------------------------------
 //  ---- game state ----
-//  0 = start screen, 1 = playing, 2 = crashed (animation), 3 = game over (waiting)
+//  0 = start screen, 1 = playing, 2 = crashed, 3 = game over (waiting)
 let game_state = 0
 let score = 0
 let player_x = 2
@@ -34,6 +34,13 @@ let forward_request = false
 let intro_shown = false
 let anim_next = 0
 let anim_frame = 0
+//  ---------------------------------------------------------------
+//  SOUND: plays a tone in the background, so the game does not wait
+//  ---------------------------------------------------------------
+function beep(freq: number, ms: number) {
+    music.play(music.tonePlayable(freq, ms), music.PlaybackMode.InBackground)
+}
+
 //  ---------------------------------------------------------------
 //  INPUT: returns 0 = nothing, 1 = LEFT (A), 2 = RIGHT (B), 3 = FORWARD (A+B or logo)
 //  A short 250 ms window lets A+B be pressed "almost" together.
@@ -389,31 +396,15 @@ function render_game() {
     }
 }
 
-function fill_screen(b: number) {
-    for (let y = 0; y < 5; y++) {
-        for (let x = 0; x < 5; x++) {
-            led.plotBrightness(x, y, b)
-        }
-    }
-}
-
 function show_game_over() {
+    //  skull, then just the score number; stays until a button is pressed
     
     render_game()
     beep(150, 500)
-    basic.pause(300)
-    for (let i = 0; i < 3; i++) {
-        fill_screen(255)
-        basic.pause(100)
-        basic.clearScreen()
-        basic.pause(100)
-    }
+    basic.pause(150)
     basic.showIcon(IconNames.Skull)
-    basic.pause(700)
-    basic.showString("GAME OVER")
-    basic.showString("SCORE")
+    basic.pause(600)
     basic.showNumber(score)
-    basic.showIcon(IconNames.Skull)
     game_state = 3
     reset_input()
 }
@@ -449,11 +440,6 @@ function start_tick() {
     
 }
 
-function beep(freq: number, ms: number) {
-    //  plays a tone in the background, so the game does not wait for it
-    music.play(music.tonePlayable(freq, ms), music.PlaybackMode.InBackground)
-}
-
 function play_tick() {
     
     let act = poll_input()
@@ -487,14 +473,10 @@ function play_tick() {
 }
 
 function game_over_tick() {
+    //  score stays on the screen, any button (or logo) starts a new game
     let act = poll_input()
-    if (act == 3) {
+    if (act != 0) {
         restart_game()
-    } else if (act != 0) {
-        //  A or B alone: show the score again
-        basic.showNumber(score)
-        basic.showIcon(IconNames.Skull)
-        reset_input()
     }
     
 }

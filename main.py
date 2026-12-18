@@ -5,7 +5,7 @@
 # ---------------------------------------------------------------
 
 # ---- game state ----
-# 0 = start screen, 1 = playing, 2 = crashed (animation), 3 = game over (waiting)
+# 0 = start screen, 1 = playing, 2 = crashed, 3 = game over (waiting)
 game_state = 0
 score = 0
 player_x = 2
@@ -37,6 +37,13 @@ forward_request = False
 intro_shown = False
 anim_next = 0
 anim_frame = 0
+
+
+# ---------------------------------------------------------------
+# SOUND: plays a tone in the background, so the game does not wait
+# ---------------------------------------------------------------
+def beep(freq: number, ms: number):
+    music.play(music.tone_playable(freq, ms), music.PlaybackMode.IN_BACKGROUND)
 
 
 # ---------------------------------------------------------------
@@ -314,28 +321,15 @@ def render_game():
                 led.unplot(x, y)
 
 
-def fill_screen(b: number):
-    for y in range(5):
-        for x in range(5):
-            led.plot_brightness(x, y, b)
-
-
 def show_game_over():
+    # skull, then just the score number; stays until a button is pressed
     global game_state
     render_game()
     beep(150, 500)
-    basic.pause(300)
-    for i in range(3):
-        fill_screen(255)
-        basic.pause(100)
-        basic.clear_screen()
-        basic.pause(100)
+    basic.pause(150)
     basic.show_icon(IconNames.SKULL)
-    basic.pause(700)
-    basic.show_string("GAME OVER")
-    basic.show_string("SCORE")
+    basic.pause(600)
     basic.show_number(score)
-    basic.show_icon(IconNames.SKULL)
     game_state = 3
     reset_input()
 
@@ -364,9 +358,6 @@ def start_tick():
         led.plot_brightness((anim_frame + 1) % 5, 2, 90)
         led.plot_brightness(2, 4, 255)
 
-def beep(freq: number, ms: number):
-    # plays a tone in the background, so the game does not wait for it
-    music.play(music.tone_playable(freq, ms), music.PlaybackMode.IN_BACKGROUND)
 
 def play_tick():
     global dirty, game_state
@@ -390,14 +381,10 @@ def play_tick():
 
 
 def game_over_tick():
+    # score stays on the screen, any button (or logo) starts a new game
     act = poll_input()
-    if act == 3:
+    if act != 0:
         restart_game()
-    elif act != 0:
-        # A or B alone: show the score again
-        basic.show_number(score)
-        basic.show_icon(IconNames.SKULL)
-        reset_input()
 
 
 def on_forever():
